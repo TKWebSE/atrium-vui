@@ -9,6 +9,8 @@ ATRIUM VUIの企画、UI、接続方式、技術選定に用いる公開資料�
 | 2026-12-26 | [テツメモ（@tetumemo）のX投稿](https://x.com/tetumemo/status/2136416698408517830) | MuseによるAI秘書端末の着想。投稿本文の詳細は未確認。 |
 | 2026-12-26 | [パウラちゃんねる：Museさん、アニオタたちの夢を全て実現させてしまうwww](https://www.paurach.com/2026122616709/) | Museの活用事例を紹介する記事。本文の詳細は未確認。 |
 
+| 2026-12-26 | [@blackright0 のX投稿](https://x.com/blackright0/status/2136452638153589164) | VUIの参考として共有された投稿。詳細未確認。 |
+
 ## 公開されている技術事例
 
 - [esp32-dot](https://github.com/rsms/esp32-dot) — ChatGPT Dotの物理インターフェース、PC/MCPブリッジ、待機アニメーション、音声入力。スピーカー未実装。
