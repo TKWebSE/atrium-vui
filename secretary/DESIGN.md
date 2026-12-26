@@ -18,3 +18,6 @@ Primary reference: [Apple HIG for iPadOS](https://developer.apple.com/design/hum
 
 ## Spatial VUI refinement
 The room is the primary viewport; settings/dashboard must not occupy the main experience. One large actor + original room scenery, small clock and microphone status, objects at room positions, one dialogue caption. On object interaction, a contextual surface opens near that object, then closes on demand; only the affected content is animated. For this mock, pointer cue substitutes for a limb until a rigged approved asset is imported. Real-data state transitions must be confirmed before visual success; mock data is unmistakably labeled.
+
+## M0.1 articulated interaction proxy
+The original SVG placeholder and temporary reach overlay show a hand path to the selected object, plus a card carried by the hand until the mock adapter confirms the state. This is a motion proxy, not the approved 3D character. Uploaded still images remain temporary. Mock microphone toggle never requests permission; acknowledgement timers are cancelled on completion and stop. Captions only: no audio output. Both adapter return values and UI labels identify simulation.

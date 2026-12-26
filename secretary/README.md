@@ -56,3 +56,8 @@ Node単体テスト5件、Viteビルド成功。Chromiumヘッドレス1024×768
 
 ## VUI room view (main) — specification correction
 The primary entry is now `index.html`, a single room scene with character asset, in-world email / Notion / calendar objects, dialogue overlay and microphone status affordance. Dashboard is `debug.html` for data/GLB testing only. Selecting an object triggers a placeholder point/reach cue and reveals the contextual view; the mock Notion card moves to In Progress and appears on Today's memo. These are visual interaction demonstrations, not actual Notion or calendar writes. The current 2D actor (user-selected, never bundled) is only a temporary visual reference; actual limb animation and proper 3D/Live2D assets are next. Voice recognition and VOICEVOX not connected; microphone button never claims recording, text/tap demo only. Acknowledgement text can be toggled; actual pre-rendered voice acknowledgements not yet implemented. The room view has no network requests or credential storage.
+
+### M0.1の操作演出
+- 独自の仮SVGキャラ（正式な星ぐがのモデルではない）の腕・手の軌道でアイコンへのタップと、模擬カンバン内のカードの持ち運びを演出。状態更新は端末内の模擬Notionアダプタの成功後だけ。個人素材・ネットワーク・実データ更新なし。
+- マイクボタンは模擬受付ON/OFFで、録音・音声認識は行わない。テスト発話は設定から選択。設定の長い応答待ち（6秒）で0.3/1/2.5/4.5秒の相づちテキストを確認できる（実AIの応答速度ではない）。模擬VOICEVOXは字幕だけ、ミュート/相づちOFF/操作中止に対応。音声の実生成・再生は未実装。
+- 正式キャラクターの3Dボーン、口パク、VOICEVOX実音声、端末実機（iPad/Safari）、認証・Notion実データの動作は未検証。

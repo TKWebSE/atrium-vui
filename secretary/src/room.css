@@ -2,3 +2,20 @@
 @media(min-width:651px) and (orientation:landscape){.actor:has(img:not([hidden])){left:0;bottom:0;width:59%;max-width:none;height:100%}.actor img{object-fit:cover;object-position:48% 50%;mask-image:linear-gradient(90deg,#000 0%,#000 74%,transparent 100%)}.actor.reaching{transform:translateX(8%) scale(.99)}}
 .over>div:first-child{background:linear-gradient(90deg,#183044b5,#18304400);padding:8px 22px 8px 10px;border-radius:16px}
 .room-controls #micState{padding:8px 12px;background:#1a2b3ad9;border-radius:20px}
+
+/* Articulated motion proxy: not the final character or a rigged 3D model. */
+.actor-placeholder{background:none;box-shadow:none;color:#f4f6ed;width:min(90%,320px);height:min(88%,380px);animation:none;justify-content:end}
+.actor-placeholder .sample-actor{width:100%;height:auto;max-height:93%;filter:drop-shadow(0 8px 15px #17243788);animation:float 4s ease-in-out infinite}
+.actor-placeholder small{padding:4px 10px;background:#14283cd9;border-radius:14px}
+.actor[data-state="考え中"] .sample-actor,.actor[data-state="準備中"] .sample-actor{transform:rotate(-3deg);animation:none}
+.actor[data-state="受け止め"] .sample-actor{animation:nod .4s ease-in-out}
+@keyframes nod{50%{transform:translateY(6px) rotate(-2deg)}}
+.reach-overlay{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10;visibility:hidden;filter:drop-shadow(0 4px 5px #16233755)}
+.reach-overlay.active{visibility:visible}
+.carried-card{position:fixed!important;z-index:9;pointer-events:none;box-shadow:0 12px 22px #182b3a66}
+.carried-source{opacity:.22}
+#actorState{margin-left:4px}
+.room-settings[open]{max-height:min(76dvh,580px);overflow:auto}
+.room-controls #mic[aria-pressed=true]{background:#f0cb76;color:#383142}
+@media(max-width:500px){.room-controls{gap:4px}.room-controls button{padding:8px}.demo-tag{font-size:10px;padding:5px}.over{right:8px;left:8px}.over>div:first-child{padding:4px}.room-controls #micState{padding:6px;font-size:10px}.scene-board{padding:12px;top:25%}.board-columns section{padding:4px}.room-card{font-size:12px}.room-card small{font-size:10px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
