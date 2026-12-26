@@ -36,3 +36,10 @@ ATRIUM VUIの企画、UI、接続方式、技術選定に用いる公開資料�
 - [Notion API](https://developers.notion.com/reference/intro)
 - [iPadアクセスガイド](https://support.apple.com/guide/ipad/lock-ipad-to-one-app-ipada16d1374/27/ipados/27)
 - [Android Debug Bridge](https://developer.android.com/tools/adb)
+
+## 音声対話・待ち時間の演出（2026-12-26）
+
+- [テツメモ（@tetumemo）のX投稿](https://x.com/tetumemo/status/2136450647210012978) — iPhone上の対話型AI事例と、返答待ちを段階的な相づちで埋める設計の紹介（本人共有本文に基づく）。
+- [@viva_tweet_x の動作デモ](https://x.com/viva_tweet_x/status/2135509495522664849/video/1) — 紹介投稿が参照している作成事例の映像。
+- 応用候補：短い相づちを事前に合成・キャッシュし、受け止め／処理中／待機の状態に応じて選ぶ。即答できる演出と、実際に回答生成が完了するまでの待ち時間を分離する。発話の重複や騒がしさを防ぎ、割り込み・停止・無音設定を用意する。
+- 投稿で提示された各待機時間・分類方式は設計案の例であり、ATRIUM VUIの実測値や保証ではない。実装後は発話開始遅延、割り込み、重複、誤検知、本人による体感評価を分けて検証する。
