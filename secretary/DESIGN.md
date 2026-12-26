@@ -15,3 +15,6 @@ Primary reference: [Apple HIG for iPadOS](https://developer.apple.com/design/hum
 - Keyboard/focus, 44px minimum controls, common token use, source labels, clear sample vs connected data. Validate contrast on project colors; system accessibility larger text, Safari and actual older iPad are still to be verified.
 - Scene changes change the heading and stage; card status changes show movement/feedback; imported real-like data is read-only in M0.
 - Avatar: visually distinguish abstract placeholder, 2D animation and real GLB. Only locally loaded user-authorized assets. No claim that this M0 includes finished character art, real AI calls, Live2D, VOICEVOX, or Notion live integration.
+
+## Spatial VUI refinement
+The room is the primary viewport; settings/dashboard must not occupy the main experience. One large actor + original room scenery, small clock and microphone status, objects at room positions, one dialogue caption. On object interaction, a contextual surface opens near that object, then closes on demand; only the affected content is animated. For this mock, pointer cue substitutes for a limb until a rigged approved asset is imported. Real-data state transitions must be confirmed before visual success; mock data is unmistakably labeled.

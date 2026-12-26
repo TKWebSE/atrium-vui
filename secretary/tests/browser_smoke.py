@@ -10,7 +10,7 @@ with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=args.chromium,headless=True,args=["--no-sandbox","--enable-unsafe-swiftshader","--use-angle=swiftshader","--single-process","--disable-setuid-sandbox"])
  page=browser.new_page(viewport={"width":1024,"height":768},device_scale_factor=1)
  errors=[]; requests=[];page.on("pageerror",lambda e:errors.append(str(e)));page.on("request",lambda req:requests.append(req.url))
- page.goto(args.url);page.get_by_text("サンプル表示").wait_for();assert page.locator("#events .item").count()==3
+ page.goto(args.url+"debug.html");page.get_by_text("サンプル表示").wait_for();assert page.locator("#events .item").count()==3
  page.screenshot(path=str(root/"tablet.png"),full_page=True)
  page.set_viewport_size({"width":768,"height":1024});assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
  assert page.locator("#speak").bounding_box()["height"]>=44

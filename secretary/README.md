@@ -53,3 +53,6 @@ Node単体テスト5件、Viteビルド成功。Chromiumヘッドレス1024×768
 
 ## UI design system
 [DESIGN.md](DESIGN.md) にiPad先行のデザイントークンと受入条件を記録。ブラウザ検証はビルド後ローカル配信を開始し、Python Playwrightで tests/browser_smoke.py --url http://127.0.0.1:8770/ を実行（任意で --chromium 指定）。
+
+## VUI room view (main) — specification correction
+The primary entry is now `index.html`, a single room scene with character asset, in-world email / Notion / calendar objects, dialogue overlay and microphone status affordance. Dashboard is `debug.html` for data/GLB testing only. Selecting an object triggers a placeholder point/reach cue and reveals the contextual view; the mock Notion card moves to In Progress and appears on Today's memo. These are visual interaction demonstrations, not actual Notion or calendar writes. The current 2D actor (user-selected, never bundled) is only a temporary visual reference; actual limb animation and proper 3D/Live2D assets are next. Voice recognition and VOICEVOX not connected; microphone button never claims recording, text/tap demo only. Acknowledgement text can be toggled; actual pre-rendered voice acknowledgements not yet implemented. The room view has no network requests or credential storage.
