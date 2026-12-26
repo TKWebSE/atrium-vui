@@ -206,9 +206,7 @@ iPadは第一対象としてSafari対応の軽量Webアプリ／ホーム画面�
 
 外部の公開実例：[esp32-dot](https://github.com/rsms/esp32-dot)（物理Dot端末、PC/MCPブリッジ、音声入力、スピーカー未実装）、[aiembodied](https://github.com/silarsis/aiembodied)（API課金型の常設アニメキャラ）、[mobile-use-mcp](https://github.com/NeoAgentman/mobile-use-mcp)（AndroidをPCからADBで操作、モデルAPIキー不要）。第三者実装をそのまま導入するのではなく、ライセンスと権限、実機動作を確認する。
 
-## 参考事例・着想
-
-- [テツメモ（@tetumemo）によるX投稿](https://x.com/tetumemo/status/2136416698408517830) — ATRIUM VUIの企画・体験設計の参考として共有された投稿（2026-12-26確認依頼。投稿本文は取得できず、具体的な機能・方式は未確認）。関連紹介記事：[パウラちゃんねる](https://www.paurach.com/2026122616709/)。
+参考URL・公開事例は [REFERENCES.md](REFERENCES.md) に記録する。
 
 ## 公式参考資料
 
