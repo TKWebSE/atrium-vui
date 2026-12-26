@@ -16,11 +16,11 @@ with sync_playwright() as pw:
  assert page.locator("#speak").bounding_box()["height"]>=44
  page.set_viewport_size({"width":1024,"height":768})
  page.get_by_role("button",name="メール",exact=True).click();assert page.locator("#sceneTitle").inner_text()=="メールを確認中"
- page.get_by_label("キャラクターデザイン案 の状態（模擬変更）").select_option("進行中");assert "Notionは変更していません" in page.locator("#boardInfo").inner_text()
+ page.get_by_role("button",name="Notion",exact=True).click();page.get_by_label("キャラクターデザイン案 の状態（模擬変更）").select_option("進行中");assert "Notionは変更していません" in page.locator("#boardInfo").inner_text()
  page.get_by_role("button",name="待機",exact=True).click()
  page.set_viewport_size({"width":390,"height":844});assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
  page.screenshot(path=str(root/"phone.png"),full_page=True)
- page.locator("#dataFile").set_input_files({"name":"sample.json","mimeType":"application/json","buffer":json.dumps({"events":[{"time":"10:00","title":"<script>test</script>"}],"tasks":[]}).encode()})
+ page.get_by_text("端末設定",exact=True).click();page.locator("#dataFile").set_input_files({"name":"sample.json","mimeType":"application/json","buffer":json.dumps({"events":[{"time":"10:00","title":"<script>test</script>"}],"tasks":[]}).encode()})
  page.get_by_text("手動取込",exact=True).wait_for();assert page.locator("#events").inner_text().count("<script>test</script>")==1;assert page.locator("#events script").count()==0
  page.locator("#dataFile").set_input_files({"name":"bad.json","mimeType":"application/json","buffer":b"{}"});page.get_by_text("読み込み失敗：",exact=False).wait_for();assert page.locator("#events .item").count()==1
  page.locator("#auto").click();assert not page.locator("#auto").is_checked()
