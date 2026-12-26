@@ -1,0 +1,23 @@
+{
+  "name": "atrium-vui-secretary",
+  "version": "1.0.0",
+  "description": "iPad-first visual secretary display prototype",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "node --test",
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "@google/model-viewer": "4.4.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.6"
+  },
+  "private": true
+}
