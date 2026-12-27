@@ -19,3 +19,26 @@
 .room-controls #mic[aria-pressed=true]{background:#f0cb76;color:#383142}
 @media(max-width:500px){.room-controls{gap:4px}.room-controls button{padding:8px}.demo-tag{font-size:10px;padding:5px}.over{right:8px;left:8px}.over>div:first-child{padding:4px}.room-controls #micState{padding:6px;font-size:10px}.scene-board{padding:12px;top:25%}.board-columns section{padding:4px}.room-card{font-size:12px}.room-card small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Presentation-only modes. Keep the full iPad application as the default. */
+[data-presentation="wallpaper"] .room{min-height:100dvh}
+[data-presentation="wallpaper"] .objects,[data-presentation="wallpaper"] .room-controls,
+[data-presentation="wallpaper"] .speech-bubble,[data-presentation="overlay"] .objects,
+[data-presentation="overlay"] .room-controls,[data-presentation="overlay"] .speech-bubble,
+[data-presentation="overlay"] .room-drawing,[data-presentation="overlay"] .room:after,
+[data-presentation="overlay"] .over>div:first-child{display:none}
+.passive-memo{position:absolute;right:8%;top:49%;max-width:42%;padding:18px 22px;border-radius:16px;background:#1a2b3ac9;border:1px solid #d4e3dc32;color:#eff4eb;box-shadow:0 10px 30px #131f2e33;z-index:3}
+.passive-memo p{margin:.5em 0;font-size:clamp(16px,2vw,26px)}
+.passive-memo small{color:#c9d8cc}
+.presentation-toggle{position:absolute;right:16px;bottom:16px;z-index:12;border:1px solid #e0ebd44d;background:#21384ded;color:#f4f6ed;cursor:pointer;padding:10px 16px;border-radius:24px;font:inherit;min-height:44px}
+[data-presentation="overlay"],[data-presentation="overlay"] body,[data-presentation="overlay"] .room{background:transparent;min-height:0}
+[data-presentation="overlay"] .room{height:100dvh}
+[data-presentation="overlay"] .over{top:4px;left:4px;right:4px;justify-content:center}
+[data-presentation="overlay"] .demo-tag{padding:4px 8px;font-size:10px}
+[data-presentation="overlay"] .actor{width:min(100%,320px);height:calc(100% - 36px);left:50%;bottom:0;transform:translateX(-50%)}
+[data-presentation="overlay"] .actor-placeholder{height:100%;width:100%}
+[data-presentation="overlay"] .actor-placeholder .sample-actor{max-height:calc(100% - 24px);width:auto;max-width:100%}
+[data-presentation="overlay"] .actor-placeholder small{font-size:10px}
+[data-presentation="overlay"] .presentation-toggle{font-size:12px;padding:5px 9px;min-height:32px;right:4px;bottom:4px}
+[data-paused="true"] *,[data-paused="true"] *::before,[data-paused="true"] *::after{animation:none!important;transition:none!important}
+@media(max-width:650px) and (orientation:portrait){[data-presentation="wallpaper"] .passive-memo{top:18%;right:5%;max-width:90%}}

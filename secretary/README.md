@@ -61,3 +61,17 @@ The primary entry is now `index.html`, a single room scene with character asset,
 - 独自の仮SVGキャラ（正式な星ぐがのモデルではない）の腕・手の軌道でアイコンへのタップと、模擬カンバン内のカードの持ち運びを演出。状態更新は端末内の模擬Notionアダプタの成功後だけ。個人素材・ネットワーク・実データ更新なし。
 - マイクボタンは模擬受付ON/OFFで、録音・音声認識は行わない。テスト発話は設定から選択。設定の長い応答待ち（6秒）で0.3/1/2.5/4.5秒の相づちテキストを確認できる（実AIの応答速度ではない）。模擬VOICEVOXは字幕だけ、ミュート/相づちOFF/操作中止に対応。音声の実生成・再生は未実装。
 - 正式キャラクターの3Dボーン、口パク、VOICEVOX実音声、端末実機（iPad/Safari）、認証・Notion実データの動作は未検証。
+
+## M0.2 WIP：壁紙／常駐キャラ（優先度引下げにつき保留）
+
+同一の部屋表示を利用する試作を下書き中。通常のiPad用 `index.html` を保持し、`?mode=wallpaper` では部屋・時計・サンプル予定を背景用に表示、`?mode=overlay` は透過背景・小さなキャラのみの表示。壁紙/常駐表示は個人情報を持たず、マイクOFF、操作/録音/実データ更新なし。明示停止と非表示時の停止を分離し、ページの表示復帰でも明示停止を解除しない。
+
+- Windows壁紙：ビルド後にループバック限定のWeb配信を行い、[Lively Wallpaper](https://github.com/lively-community/lively/wiki/Web-Player)で `http://127.0.0.1:<port>/?mode=wallpaper` をWeb壁紙に設定する方向。Lively側でも停止・フルスクリーン時停止を設定する。Lively実機未検証。
+- Windows常駐：`desktop/` に同じビルドを読むElectron透過ウィンドウの初期コード。クリック・キーボードを奪わず、表示/非表示・停止・左右下配置・終了はトレイ操作。権限要求、外部通信、外部遷移の拒否を意図した設計。Electron依存ロック未作成、インストール/起動未検証。WPF/軽量方式との性能比較は次工程。
+- Android：全画面のWeb表示、[WallpaperService](https://developer.android.com/reference/android/service/wallpaper/WallpaperService)（ライブ壁紙）、[SYSTEM_ALERT_WINDOW](https://developer.android.com/reference/android/Manifest.permission#SYSTEM_ALERT_WINDOW)（常駐オーバーレイ）の3方式を比較予定。本人の明示許可・停止、バックグラウンドマイク禁止、[foreground service制限](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start)を遵守。Androidネイティブ実装未着手、SDK/端末ビルド未検証。
+- iPad：従来通り全画面モード。任意の動く壁紙/他アプリ上の常駐は保証しない。
+
+2026-12-27の本人優先度変更により一時停止。Node単体11/11・構文確認・diffチェック合格、Vite再ビルド・ブラウザ・Windows/Android/iPad実機は未検証。次回は依存の整合・ビルド・ブラウザ回帰・Windows実機の順に確認。
+
+## M0.3：Windows 常駐キャラを先行（12/27）
+保全した M0.2 の壁紙／Electron 試作を維持。優先順位を変更し、追加インストール不要の Windows PowerShell 5.1 + WPF による静止画常駐表示を `windows-pet/` に追加。正式な既存星ぐがちゃんの待機PNGは本人専用パッケージにだけ同梱し、公開リポジトリへコミットしない。クリック透過、非アクティブ、トレイから非表示/表示、四隅配置、画面切替、最前面解除、終了。明示起動以外は何も開始しない。ネットワーク・録音なし。自動起動登録、壁紙変更、インストールは行わない。実機負荷・混在DPI・常駐表示の使用感は未確認。iPad/Androidの仕様や3D/実音声/Notionの未検証項目は前節どおり。
