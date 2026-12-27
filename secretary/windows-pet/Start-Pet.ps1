@@ -4,6 +4,7 @@ param(
     [string]$ImagePath = '',
     [string]$SpriteSheetPath = '',
     [switch]$Static,
+    [switch]$NoLaunch,
     [ValidateRange(96,384)][int]$Size = 208,
     [switch]$ValidateOnly,
     [switch]$SmokeTest
@@ -32,7 +33,7 @@ try {
 } finally { $stream.Dispose() }
 # Reuse the unmodified owned pet atlas. Standard layout: 192x208, 8 columns,
 # 9 (v1) or 11 (v2) rows. The idle row uses precisely columns 0-5.
-function Get-IdleFrames([string]$Path) {
+function Get-PetFrameRows([string]$Path) {
     $file = Get-Item -LiteralPath $Path
     if ($file.PSIsContainer -or $file.Extension -ine '.png' -or $file.Length -gt 20MB -or $file.FullName.StartsWith('\\')) { throw 'Select a local pet atlas PNG (20 MB maximum).' }
     $atlasStream = [IO.File]::OpenRead($file.FullName)
@@ -41,28 +42,46 @@ function Get-IdleFrames([string]$Path) {
         $sheet = $d.Frames[0]
         if ($sheet.PixelWidth -ne 1536 -or $sheet.PixelHeight -notin @(1872,2288)) { throw 'Unsupported pet atlas dimensions.' }
         $sheet.Freeze()
+        $idle=@(); $wave=@()
         for ($i=0; $i -lt 6; $i++) {
             $cell = [Windows.Media.Imaging.CroppedBitmap]::new($sheet,[Windows.Int32Rect]::new(($i*192),0,192,208))
             $cell.Freeze()
-            Write-Output $cell
+            $idle+=$cell
         }
+        for ($i=0; $i -lt 4; $i++) {
+            $cell = [Windows.Media.Imaging.CroppedBitmap]::new($sheet,[Windows.Int32Rect]::new(($i*192),624,192,208))
+            $cell.Freeze()
+            $wave+=$cell
+        }
+        [pscustomobject]@{Idle=$idle; Wave=$wave}
     } finally { $atlasStream.Dispose() }
 }
-$script:idleFrames = @()
+$script:idleFrames = @(); $script:waveFrames = @()
 if (-not $Static -and (Test-Path -LiteralPath $SpriteSheetPath -PathType Leaf)) {
-    $script:idleFrames = @(Get-IdleFrames $SpriteSheetPath)
+    $rows = Get-PetFrameRows $SpriteSheetPath
+    $script:idleFrames = @($rows.Idle); $script:waveFrames=@($rows.Wave)
 }
 $script:idleIndex=0
 $script:idlePaused=$false
 $script:idleTimer=$null
 $script:picture=$null
-function Test-IdleFrames {
-    if ($script:idleFrames.Count -eq 0) { return }
-    if ($script:idleFrames.Count -ne 6) { throw 'Idle row must have six frames.' }
+$script:gestureActive=$false
+$script:gestureTimer=$null
+$script:gesturePhase=0
+$script:gestureLaunch=$false
+$script:gestureTest=$false
+$script:gestureCard=$null
+$script:gestureCardText=$null
+$script:gestureBubble=$null
+$script:gesturePanel=$null
+$script:gesturePanelText=$null
+function Test-FrameRow($Frames,[int]$Required,[string]$Label) {
+    if ($Frames.Count -eq 0) { return }
+    if ($Frames.Count -ne $Required) { throw "Unexpected frame count: $Label" }
     $hashes = @()
     $sha = [Security.Cryptography.SHA256]::Create()
     try {
-        foreach ($frame in $script:idleFrames) {
+        foreach ($frame in $Frames) {
             if ($frame.PixelWidth -ne 192 -or $frame.PixelHeight -ne 208) { throw 'Unexpected idle-cell dimensions.' }
             $converted=[Windows.Media.Imaging.FormatConvertedBitmap]::new($frame,[Windows.Media.PixelFormats]::Bgra32,$null,0)
             $pixels=New-Object byte[] (192*208*4)
@@ -75,10 +94,12 @@ function Test-IdleFrames {
     } finally { $sha.Dispose() }
     $distinct = @($hashes | Select-Object -Unique).Count
     if ($distinct -lt 2) { throw 'Idle row contains no motion.' }
-    Write-Output "PASS: six 192x208 transparent idle frames, $distinct distinct pixel hashes."
+    Write-Output "PASS: $Required 192x208 transparent $Label frames, $distinct distinct pixel hashes."
 }
+function Test-IdleFrames { Test-FrameRow $script:idleFrames 6 'idle' }
+function Test-WaveFrames { Test-FrameRow $script:waveFrames 4 'wave' }
 function Advance-IdleFrame {
-    if ($script:idleFrames.Count -ne 6 -or $null -eq $script:picture) { return }
+    if ($script:gestureActive -or $script:idleFrames.Count -ne 6 -or $null -eq $script:picture) { return }
     $script:idleIndex=($script:idleIndex+1)%6
     $script:picture.Source=$script:idleFrames[$script:idleIndex]
     # Rest on frame zero, then a brief natural sequence with the original pixels.
@@ -89,8 +110,97 @@ function Advance-IdleFrame {
 }
 function Sync-IdleMotion {
     if ($null -eq $script:idleTimer) { return }
-    if ($script:idlePaused -or -not $script:window.IsVisible -or $script:quitting) { $script:idleTimer.Stop() }
+    if ($script:gestureActive -or $script:idlePaused -or -not $script:window.IsVisible -or $script:quitting) { $script:idleTimer.Stop() }
     elseif (-not $script:idleTimer.IsEnabled) { $script:idleTimer.Start() }
+}
+
+
+# Explicit local gesture: a separate icon layer follows the raised right wing.
+# This is a 2D overlay cue, not a rigged grasp. No network in preview.
+function Set-GestureCoordinate($Property,[double]$Value) {
+    $from=[double]$script:gestureCard.GetValue($Property)
+    $script:gestureCard.BeginAnimation($Property,$null)
+    $script:gestureCard.SetValue($Property,$Value)
+    if (-not $script:gestureTest -and -not [double]::IsNaN($from)) {
+        $motion=[Windows.Media.Animation.DoubleAnimation]::new($from,$Value,[Windows.Duration]::new([TimeSpan]::FromMilliseconds(180)))
+        $motion.FillBehavior='Stop'
+        $script:gestureCard.BeginAnimation($Property,$motion)
+    }
+}
+function Place-NotionCard([double]$X,[double]$Y,[double]$W,[double]$H,[string]$Label,[double]$FontSize) {
+    Set-GestureCoordinate ([Windows.Controls.Canvas]::LeftProperty) $X
+    Set-GestureCoordinate ([Windows.Controls.Canvas]::TopProperty) $Y
+    Set-GestureCoordinate ([Windows.FrameworkElement]::WidthProperty) $W
+    Set-GestureCoordinate ([Windows.FrameworkElement]::HeightProperty) $H
+    $script:gestureCardText.Text=$Label
+    $script:gestureCardText.FontSize=$FontSize
+}
+function Render-NotionPhase {
+    $phase=$script:gesturePhase
+    switch ($phase) {
+        0 { $script:picture.Source=$script:waveFrames[0]; Place-NotionCard 128 120 29 30 'N' 22; $ms=260 }
+        1 { $script:picture.Source=$script:waveFrames[1]; Place-NotionCard 139 101 30 31 'N' 22; $ms=300 }
+        2 { $script:picture.Source=$script:waveFrames[2]; Place-NotionCard 141 68 33 34 'N' 23; $ms=330 }
+        3 { $script:picture.Source=$script:waveFrames[2]; Place-NotionCard 145 39 39 40 'N' 25; $ms=280 }
+        4 {
+            $script:picture.Source=$script:waveFrames[3]
+            $script:gestureCard.Visibility='Collapsed'
+            $script:gesturePanel.Visibility='Visible'
+            if (-not $script:gestureTest) {
+                $panelScale=[Windows.Media.ScaleTransform]::new(1,1)
+                $script:gesturePanel.RenderTransform=$panelScale
+                $grow=[Windows.Media.Animation.DoubleAnimation]::new(0.5,1,[Windows.Duration]::new([TimeSpan]::FromMilliseconds(180)))
+                $grow.FillBehavior='Stop'
+                $panelScale.BeginAnimation([Windows.Media.ScaleTransform]::ScaleXProperty,$grow)
+                $panelScale.BeginAnimation([Windows.Media.ScaleTransform]::ScaleYProperty,$grow)
+            }
+            $ms=650
+        }
+        default { throw 'Unknown gesture phase' }
+    }
+    $script:gestureTimer.Interval=[TimeSpan]::FromMilliseconds($ms)
+}
+function Cancel-NotionGesture {
+    if ($null -ne $script:gestureTimer) { $script:gestureTimer.Stop() }
+    $script:gestureActive=$false; $script:gestureLaunch=$false
+    if ($null -ne $script:gestureCard) {
+        foreach ($prop in @([Windows.Controls.Canvas]::LeftProperty,[Windows.Controls.Canvas]::TopProperty,[Windows.FrameworkElement]::WidthProperty,[Windows.FrameworkElement]::HeightProperty)) {$script:gestureCard.BeginAnimation($prop,$null)}
+        $script:gestureCard.Visibility='Collapsed'; $script:gestureBubble.Visibility='Collapsed'; $script:gesturePanel.Visibility='Collapsed'
+    }
+    if ($null -ne $script:picture -and $script:idleFrames.Count -eq 6) { $script:picture.Source=$script:idleFrames[$script:idleIndex] }
+    Sync-IdleMotion
+}
+function Advance-NotionGesture {
+    if (-not $script:gestureActive) { return }
+    if (-not $script:gestureTest -and -not $script:window.IsVisible) { Cancel-NotionGesture; return }
+    if ($script:gesturePhase -ge 4) {
+        $shouldOpen=$script:gestureLaunch -and -not $script:gestureTest -and -not $NoLaunch -and $script:window.IsVisible
+        Cancel-NotionGesture
+        if ($shouldOpen) {
+            # One allowlisted destination, only from the explicit browser tray item.
+            # No browser login automation or credential access.
+            try { Start-Process -FilePath 'https://www.notion.so/' -ErrorAction Stop } catch { Write-Warning 'Unable to open Notion in the default browser.' }
+        }
+        return
+    }
+    $script:gesturePhase++
+    Render-NotionPhase
+}
+function Start-NotionGesture([bool]$OpenBrowser,[bool]$TestMode=$false) {
+    if ($script:waveFrames.Count -ne 4 -or $script:gestureActive -or $script:quitting) { return }
+    $script:gestureTest=$TestMode
+    if (-not $TestMode -and -not $script:window.IsVisible) {return}
+    $script:gestureActive=$true; $script:gestureLaunch=$OpenBrowser; $script:gesturePhase=0
+    Sync-IdleMotion
+    # No transition from the last hidden card location.
+    $script:gestureCard.BeginAnimation([Windows.Controls.Canvas]::LeftProperty,$null)
+    $script:gestureCard.BeginAnimation([Windows.Controls.Canvas]::TopProperty,$null)
+    [Windows.Controls.Canvas]::SetLeft($script:gestureCard,128)
+    [Windows.Controls.Canvas]::SetTop($script:gestureCard,120)
+    $script:gestureCard.Width=29; $script:gestureCard.Height=30
+    $script:gestureCard.Visibility='Visible'; $script:gestureBubble.Visibility='Visible'; $script:gesturePanel.Visibility='Collapsed'
+    Render-NotionPhase
+    if (-not $TestMode) {$script:gestureTimer.Start()}
 }
 
 Add-Type -TypeDefinition @'
@@ -117,6 +227,7 @@ if ($ValidateOnly) {
     $left = Get-PetBounds $area 208 208 TopLeft
     if ($right.X -ne -216 -or $right.Y -ne 824 -or $left.X -ne -1912 -or $left.Y -ne 8) { throw 'Window positioning self-check failed.' }
     Test-IdleFrames
+    Test-WaveFrames
     Write-Output "PASS: local PNG decoded, dimensions $($bitmap.PixelWidth)x$($bitmap.PixelHeight); positioning self-check."
     return
 }
@@ -150,6 +261,7 @@ function Set-PetClickThrough {
 }
 function Exit-Pet {
     $script:quitting=$true
+    Cancel-NotionGesture
     Sync-IdleMotion
     if ($null -ne $script:tray) { $script:tray.Visible=$false }
     $script:window.Close()
@@ -165,13 +277,64 @@ try {
     $script:window.Topmost=$true; $script:window.Focusable=$false
     $script:picture = [Windows.Controls.Image]::new()
     $script:picture.Source=$bitmap; $script:picture.Stretch='Uniform'; $script:picture.IsHitTestVisible=$false
-    $script:window.Content=$script:picture
+    $canvas=[Windows.Controls.Canvas]::new()
+    $canvas.Width=192; $canvas.Height=208; $canvas.ClipToBounds=$true
+    $script:picture.Width=192; $script:picture.Height=208
+    [void]$canvas.Children.Add($script:picture)
+    $script:gestureCard=[Windows.Controls.Border]::new()
+    $script:gestureCard.Background=[Windows.Media.Brushes]::White
+    $script:gestureCard.BorderBrush=[Windows.Media.Brushes]::Black
+    $script:gestureCard.BorderThickness=[Windows.Thickness]::new(1.5)
+    $script:gestureCard.CornerRadius=[Windows.CornerRadius]::new(6)
+    $script:gestureCard.IsHitTestVisible=$false; $script:gestureCard.Visibility='Collapsed'
+    $script:gestureCardText=[Windows.Controls.TextBlock]::new()
+    $script:gestureCardText.Foreground=[Windows.Media.Brushes]::Black; $script:gestureCardText.FontWeight=[Windows.FontWeights]::Bold
+    $script:gestureCardText.TextAlignment='Center'; $script:gestureCardText.VerticalAlignment='Center'
+    $script:gestureCardText.TextWrapping='Wrap'; $script:gestureCard.Child=$script:gestureCardText
+    [void]$canvas.Children.Add($script:gestureCard)
+    $script:gesturePanel=[Windows.Controls.Border]::new()
+    $script:gesturePanel.Width=80; $script:gesturePanel.Height=63
+    $script:gesturePanel.Background=[Windows.Media.Brushes]::White
+    $script:gesturePanel.BorderBrush=[Windows.Media.Brushes]::Black
+    $script:gesturePanel.BorderThickness=[Windows.Thickness]::new(1)
+    $script:gesturePanel.CornerRadius=[Windows.CornerRadius]::new(6)
+    $script:gesturePanel.IsHitTestVisible=$false; $script:gesturePanel.Visibility='Collapsed'
+    $script:gesturePanel.RenderTransformOrigin=[Windows.Point]::new(1,1)
+    $script:gesturePanelText=[Windows.Controls.TextBlock]::new()
+    $script:gesturePanelText.Text="Notion`nPreview"
+    $script:gesturePanelText.FontSize=12; $script:gesturePanelText.FontWeight=[Windows.FontWeights]::SemiBold
+    $script:gesturePanelText.Foreground=[Windows.Media.Brushes]::Black
+    $script:gesturePanelText.TextAlignment='Center'; $script:gesturePanelText.VerticalAlignment='Center'
+    $script:gesturePanelText.TextWrapping='Wrap'
+    $script:gesturePanel.Child=$script:gesturePanelText
+    [Windows.Controls.Canvas]::SetLeft($script:gesturePanel,111); [Windows.Controls.Canvas]::SetTop($script:gesturePanel,2)
+    [void]$canvas.Children.Add($script:gesturePanel)
+    $script:gestureBubble=[Windows.Controls.Border]::new()
+    $script:gestureBubble.Background=[Windows.Media.Brushes]::White
+    $script:gestureBubble.BorderBrush=[Windows.Media.Brushes]::Black
+    $script:gestureBubble.BorderThickness=[Windows.Thickness]::new(1)
+    $script:gestureBubble.CornerRadius=[Windows.CornerRadius]::new(7)
+    $script:gestureBubble.Padding=[Windows.Thickness]::new(5,2,5,2)
+    $script:gestureBubble.IsHitTestVisible=$false; $script:gestureBubble.Visibility='Collapsed'
+    $shout=[Windows.Controls.TextBlock]::new()
+    # Japanese text: "Notion!" (ASCII script remains compatible with PowerShell 5.1).
+    $shout.Text=-join @([char]0x30CE,[char]0x30FC,[char]0x30B7,[char]0x30E7,[char]0x30F3,[char]0x3063,[char]0xFF01)
+    $shout.FontSize=12; $shout.FontWeight=[Windows.FontWeights]::SemiBold; $shout.Foreground=[Windows.Media.Brushes]::Black
+    $script:gestureBubble.Child=$shout
+    [Windows.Controls.Canvas]::SetLeft($script:gestureBubble,2); [Windows.Controls.Canvas]::SetTop($script:gestureBubble,3)
+    [void]$canvas.Children.Add($script:gestureBubble)
+    $view=[Windows.Controls.Viewbox]::new(); $view.Stretch='Uniform'; $view.Child=$canvas
+    $script:window.Content=$view
+    if ($script:waveFrames.Count -eq 4) {
+        $script:gestureTimer=[Windows.Threading.DispatcherTimer]::new()
+        $script:gestureTimer.Add_Tick({ Advance-NotionGesture })
+    }
     if ($script:idleFrames.Count -eq 6) {
         $script:picture.Source=$script:idleFrames[0]
         $script:idleTimer=[Windows.Threading.DispatcherTimer]::new()
         $script:idleTimer.Interval=[TimeSpan]::FromMilliseconds(3200)
         $script:idleTimer.Add_Tick({ Advance-IdleFrame })
-        $script:window.Add_IsVisibleChanged({ Sync-IdleMotion })
+        $script:window.Add_IsVisibleChanged({ if (-not $script:window.IsVisible) { Cancel-NotionGesture }; Sync-IdleMotion })
     }
     $script:window.Add_Closing({ param($sender,$eventArgs) if (-not $script:quitting) { $eventArgs.Cancel=$true; $script:window.Hide() } })
     $script:hwnd = ([Windows.Interop.WindowInteropHelper]::new($script:window)).EnsureHandle()
@@ -191,6 +354,20 @@ try {
             if ($script:idleTimer.IsEnabled) {throw 'Paused idle timer must be stopped.'}
             Write-Output 'PASS: six-frame loop advances and wraps; hidden and paused timer disabled.'
         }
+        if ($script:waveFrames.Count -eq 4) {
+            Test-WaveFrames
+            Start-NotionGesture $true $true
+            if (-not $script:gestureActive -or $script:gestureBubble.Visibility -ne 'Visible' -or $script:gestureCardText.Text -ne 'N') { throw 'Gesture start failed.' }
+            Advance-NotionGesture; Advance-NotionGesture
+            if ($script:gesturePhase -ne 2 -or -not [object]::ReferenceEquals($script:picture.Source,$script:waveFrames[2])) {throw 'Raised wave pose failed.'}
+            Advance-NotionGesture; Advance-NotionGesture
+            if ($script:gesturePhase -ne 4 -or $script:gesturePanelText.Text -notlike 'Notion*' -or $script:gesturePanel.Visibility -ne 'Visible' -or $script:gestureCard.Visibility -ne 'Collapsed') {throw 'Mock open card failed.'}
+            Advance-NotionGesture
+            if ($script:gestureActive -or $script:gestureLaunch -or $script:gestureTimer.IsEnabled -or $script:gestureCard.Visibility -ne 'Collapsed' -or $script:gesturePanel.Visibility -ne 'Collapsed') {throw 'Gesture cleanup failed.'}
+            Start-NotionGesture $true $true; Cancel-NotionGesture
+            if ($script:gestureLaunch -or $script:gestureActive -or $script:gestureTimer.IsEnabled) {throw 'Cancellation failed.'}
+            Write-Output 'PASS: 5-phase Notion gesture, raised wave, mock card, caption, completion and cancellation (NoLaunch).'
+        }
         $script:quitting=$true; $script:window.Close()
         Write-Output 'PASS: hidden WPF HWND, click-through / no-activate styles, bounds; no desktop overlay shown.'
         return
@@ -209,6 +386,10 @@ try {
     }
     $monitorItem=$menu.Items.Add('Move to current monitor')
     $monitorItem.Add_Click({ $script:monitor=[Windows.Forms.Screen]::FromPoint([Windows.Forms.Cursor]::Position).DeviceName; Place-Pet })
+    $demo=$menu.Items.Add('Notion gesture (preview)'); $demo.Enabled=($script:waveFrames.Count -eq 4)
+    $demo.Add_Click({ if (-not $script:window.IsVisible) { Place-Pet; $script:window.Show() }; Start-NotionGesture $false })
+    $openNotion=$menu.Items.Add('Open Notion (browser)'); $openNotion.Enabled=($script:waveFrames.Count -eq 4 -and -not $NoLaunch)
+    $openNotion.Add_Click({ if (-not $script:window.IsVisible) { Place-Pet; $script:window.Show() }; Start-NotionGesture $true })
     $motion=$menu.Items.Add('Animate idle'); $motion.CheckOnClick=$true; $motion.Enabled=($script:idleFrames.Count -eq 6); $motion.Checked=$motion.Enabled
     $motion.Add_Click({ param($sender,$eventArgs) $script:idlePaused=-not $sender.Checked; Sync-IdleMotion })
     $top=$menu.Items.Add('Always on top'); $top.CheckOnClick=$true; $top.Checked=$true
@@ -222,6 +403,7 @@ try {
     Place-Pet
     [Windows.Threading.Dispatcher]::Run()
 } finally {
+    if ($null -ne $script:gestureTimer) { $script:gestureTimer.Stop() }
     if ($null -ne $script:idleTimer) { $script:idleTimer.Stop() }
     if ($null -ne $script:tray) { $script:tray.Visible=$false; $script:tray.Dispose() }
     if ($null -ne $script:window -and -not $script:quitting) { $script:quitting=$true; $script:window.Close() }

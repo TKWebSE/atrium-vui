@@ -79,3 +79,7 @@ The primary entry is now `index.html`, a single room scene with character asset,
 
 ## M0.4：正式既存ペットの待機アニメーション
 本人が静止版をWindowsで起動し実表示を確認、動作希望により、既存ChatGPTペットの所有v2アトラスから6コマの待機行をそのまま再生する機能を追加。画像は公開Gitへ入れず本人限定キットだけ。非表示・停止・終了時はDispatcherTimer停止。トレイでAnimate idle切替、静止モードも選択可。実Windowsの非表示検証で6コマの相違、進行・折返し、タイマー停止、クリック透過を確認。可視アニメの使用感、CPU/RAM等は未検証。3D、音声、実操作は続編。
+
+
+## M0.5：Notionを開く演出
+正式所有ペットの既存手振り4コマと独立Nカードを使い、右羽の位置からカードを持ち上げ→差し出し→模擬Notionパネルを開く約1.82秒の動作。字幕「ノーションっ！」、音声未接続、実データ未接続。トレイのPreviewは演出のみ。Open Notion (browser)を本人が選んだ場合のみ固定https://www.notion.so/ を既定ブラウザへ、-NoLaunch時は禁止。非表示/終了中止はブラウザ発火せず、待機アニメも停止。実Windows非表示NoLaunch・各段階のWPFオフスクリーン画像で確認し、文字切れを修正。可視操作は本人未確認。正式キャラクター画像は本人限定キットのみ、公開Gitなし。3D、VOICEVOX、音声指示、Notion APIは未実装。
