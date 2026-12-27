@@ -1,0 +1,17 @@
+# Windows desktop pet (native, offline)
+No install, Electron, browser, external API or automatic startup. Uses the existing Windows PowerShell 5.1 and WPF/.NET Framework. The character image / optional sprite sheet are user-owned local transparent PNG assets, not distributed in this public repository.
+
+1. Put your approved `hoshiguga.png` next to `Start-Pet.ps1` (`-ImagePath` may specify another local PNG). The supplied private package includes the exact existing ChatGPT pet idle frame, not a newly generated or cropped look-alike.
+2. Double-click `Start-Pet.cmd` to launch. If script execution is blocked by local policy, use the normal approved Windows workflow; the launcher does not bypass policy.
+3. The pet is a transparent, click-through companion with optional idle animation, on the bottom right. The notification-area icon has Show, Hide, four corners, move to current monitor, Always on top and Exit. Double-click the tray icon to toggle display. No start-up registration; relaunch explicitly after logout/reboot.
+4. `powershell -NoProfile -STA -File .\Start-Pet.ps1 -ValidateOnly` checks local asset/positioning. `-SmokeTest` creates only a hidden HWND, verifies passive styles and closes. Neither starts a visible resident pet.
+5. Idle animation uses the six original row-0 atlas frames and a 3.2-second rest followed by 180-ms movements. The dispatcher timer is stopped when hidden, paused or closed. No polling, network, mic, real Notion, credentials, 3D or Live2D. CPU/RAM must still be measured on actual Windows. Position/overlay behavior with mixed DPI and full-screen apps needs real testing. The iPad/Android Web UI and Electron/WIP projection modes are independent.
+
+If you do not see the tray icon, check the notification-area overflow. Choose Exit before replacing files. No user data is saved.
+
+## Animated preview
+Put the original `hoshiguga-spritesheet.png` (supported 1536x1872/v1 or 1536x2288/v2) beside the static PNG. With the private animation kit, the exact owned pet is included. The launcher reads only the six idle cells; no drawing, model or image-generation substitutes are used. To pause or resume, use the tray `Animate idle` item. To disable animation at launch, pass `-Static`. If the previous version is already open, use its tray Exit before launching this version. The app's single-instance guard prevents duplicates; the hidden smoke check deliberately does not acquire the live mutex. A separate package is provided so the running previous version is not overwritten. Actual CPU/RAM and visible animation on the user's monitor remain a separate verification.
+
+
+## Notion gesture preview
+The tray has **Notion gesture (preview)** and **Open Notion (browser)**. The first runs only a local 1.82-second visual cue using the four original row-3 wave cells: a separate N card rises beside the right wing, is presented, then opens a readable mock Notion card. A Japanese caption says `ノーションっ！`. This is a two-dimensional approximation of holding a card, not a rigged grasp, actual Notion content, or voice input. The second tray selection explicitly opens only `https://www.notion.so/` in the default browser after the cue; no login, account, data or arbitrary URL/command automation. `-NoLaunch` disables this browser action. Hidden/exit cancels the pending action; idle timer pauses during the gesture. The caption is silent; VOICEVOX is not connected. `-SmokeTest -NoLaunch` runs the hidden phase/stop/cleanup verification and never opens a browser.
