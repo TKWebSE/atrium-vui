@@ -1,13 +1,14 @@
 # Native, offline desktop companion; deliberately does not alter the wallpaper or register startup.
 [CmdletBinding()]
 param(
-    [string]$ImagePath = (Join-Path $PSScriptRoot 'hoshiguga.png'),
+    [string]$ImagePath = '',
     [ValidateRange(96,384)][int]$Size = 208,
     [switch]$ValidateOnly,
     [switch]$SmokeTest
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($ImagePath)) { $ImagePath = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) 'hoshiguga.png' }
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms, System.Drawing
 if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
     throw 'Launch using Windows PowerShell 5.1 with -STA.'
